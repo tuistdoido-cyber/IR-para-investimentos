@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulador IR 2026 — Espelho do IR (v1.1)</title>
+  <meta name="description" content="Simule IR 2025 x 2026 e projete o Espelho do IR com taxas fixas: 0,80% (Conservador), 1,16% (Moderado), 1,22% (Arrojado)." />
+  <style>
+    :root{ --bg:#0b1020; --card:#121a35; --accent:#4f8cff; --muted:#a6b0d4; --ok:#17c964; }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:#e6ecff;font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial}
+    a{color:var(--accent)}
+    .wrap{max-width:1100px;margin:24px auto;padding:0 16px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:1.4rem;margin:0}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid #1e2955;border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    .card h2{font-size:1.05rem;margin:0 0 12px}
+    .help{color:var(--muted);font-size:.9rem}
+    label{display:block;font-size:.9rem;margin:.25rem 0 .25rem .25rem;color:#c9d4ff}
+    input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2a3875;background:#0f1530;color:#e6ecff;outline:none;font-size:1rem}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+    .inline{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .kpi .item{background:#0e1733;border:1px solid #24306b;border-radius:12px;padding:12px}
+    .kpi .label{font-size:.78rem;color:#a8b3e7}
+    .kpi .value{font-weight:700;font-size:1.25rem;margin-top:6px}
+    .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#0f224d;color:#9ab0ff;border:1px solid #24419c;font-size:.72rem}
+    .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .btn{appearance:none;border:0;border-radius:10px;padding:12px 14px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+    .btn.secondary{background:#0f224d;color:#cfe0ff;border:1px solid #27408e}
+    .btn.ok{background:var(--ok)}
+    table{width:100%;border-collapse:collapse;border-spacing:0;margin-top:10px}
+    th,td{padding:10px;border-bottom:1px solid #22306b;text-align:right}
+    th:first-child, td:first-child{text-align:left}
+    .small{font-size:.86rem;color:#9db0ff}
+    footer{margin:24px 0;color:#9db0ff;font-size:.85rem}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Transforme a Isenção em Evolução — <strong>Simulador IR 2026</strong> <span class="pill">v1.1</span></h1>
+      <span class="pill">Taxas fixas: 0,80% • 1,16% • 1,22% a.m.</span>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="entradas">
+        <h2 id="entradas">Entradas</h2>
+        <p class="help">A projeção agora usa <strong>taxas fixas por perfil</strong> — não depende mais da taxa base.</p>
+
+        <label for="salario">Salário <em>bruto</em> mensal (R$)</label>
+        <input id="salario" inputmode="decimal" value="3500" />
+
+        <div class="inline">
+          <div>
+            <label for="inss">Desconto de INSS no mês (R$)</label>
+            <input id="inss" inputmode="decimal" value="0" />
+          </div>
+          <div>
+            <label for="deps">Nº de dependentes</label>
+            <input id="deps" inputmode="numeric" value="0" />
+          </div>
+        </div>
+
+        <div class="inline">
+          <div>
+            <label for="outras">Outras deduções legais (R$)</label>
+            <input id="outras" inputmode="decimal" value="0" />
+          </div>
+          <div>
+            <label for="prazo">Prazo da projeção (meses)</label>
+            <input id="prazo" inputmode="numeric" value="60" />
+          </div>
+        </div>
+
+        <div class="cta">
+          <button class="btn" id="btnCalcular">Recalcular</button>
+          <button class="btn secondary" id="btnCSV">Baixar .csv da projeção</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="resultados">
+        <h2 id="resultados">Resumo da sua simulação</h2>
+        <div class="kpi" id="kpis">
+          <div class="item"><div class="label">IR mensal pela regra de 2025</div><div class="value" id="ir25">R$ 0,00</div></div>
+          <div class="item"><div class="label">IR mensal pela regra de 2026</div><div class="value" id="ir26">R$ 0,00</div></div>
+          <div class="item"><div class="label">Economia mensal com a isenção</div><div class="value" id="economia">R$ 0,00</div></div>
+          <div class="item"><div class="label">Aporte mensal sugerido (Espelho do IR)</div><div class="value" id="aporte">R$ 0,00</div></div>
+        </div>
+        <p class="small" id="notaEleg">&nbsp;</p>
+        <div class="cta">
+          <a class="btn ok" href="https://wa.me/15565999444534" target="_blank" rel="noopener">Quero contratar o Investimento Espelho do IR</a>
+          <button class="btn secondary" id="btnCopiarLink">Copiar link deste simulador</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="calculos">
+        <h2 id="calculos">Cálculos</h2>
+        <div class="inline">
+          <div>
+            <div class="small">Base 2025 (R$)</div>
+            <div class="value" id="base25">R$ 0,00</div>
+          </div>
+          <div>
+            <div class="small">Base para isenção 2026 (salário − INSS) (R$)</div>
+            <div class="value" id="base26">R$ 0,00</div>
+          </div>
+        </div>
+        <div class="inline" style="margin-top:10px">
+          <div>
+            <div class="small">IR normal 2026 (sem redução) (R$)</div>
+            <div class="value" id="ir26normal">R$ 0,00</div>
+          </div>
+          <div>
+            <div class="small">Redução aplicada 2026 (R$)</div>
+            <div class="value" id="red26">R$ 0,00</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="proj">
+        <h2 id="proj">Projeção do investimento “Espelho do IR”</h2>
+        <p class="help">Taxas fixas ao mês: Conservador <strong>0,80%</strong>, Moderado <strong>1,16%</strong>, Arrojado <strong>1,22%</strong>.</p>
+        <canvas id="chart" height="180" aria-label="Gráfico de projeção" role="img"></canvas>
+        <table id="tabProj" aria-label="Tabela de projeção">
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th>Aporte (R$)</th>
+              <th>Acumulado — Conservador (R$)</th>
+              <th>Acumulado — Moderado (R$)</th>
+              <th>Acumulado — Arrojado (R$)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+
+    <footer>
+      <p>Nota: Isenção 2026 até <strong>R$ 5.000</strong> (após INSS). De <strong>R$ 5.000,01</strong> a <strong>R$ 7.350</strong>, aplica-se redução linear (intercepto 978,62; coef. 0,133145). Tabela progressiva mensal padrão e dedução por dependente conforme parâmetros deste simulador. Uso educativo.</p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script>
+    const fmtBR = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
+    const toNumber = (v) => { if(typeof v==='number')return v; if(!v)return 0; v=(''+v).replace(/\./g,'').replace(',', '.'); const n=parseFloat(v); return isNaN(n)?0:n; };
+
+    // Tabela progressiva e parâmetros de 2026 (da sua planilha)
+    const tabelaProgressiva = [
+      { max: 2428.80, aliq: 0.00,  ded: 0.00 },
+      { max: 2826.65, aliq: 0.075, ded: 182.16 },
+      { max: 3751.05, aliq: 0.15,  ded: 394.16 },
+      { max: 4664.68, aliq: 0.225, ded: 675.49 },
+      { max: Infinity,aliq: 0.275, ded: 908.73 }
+    ];
+    const deducaoPorDependente = 189.59;
+    const limiteIsencao26 = 5000.00;
+    const limiteSuperiorReducao26 = 7350.00;
+    const redIntercepto = 978.62;
+    const redCoefLinear = 0.133145;
+
+    function irProgressivo(base){ if(base<=0) return 0; const f=tabelaProgressiva.find(x=>base<=x.max); return Math.max(0, base*f.aliq - f.ded); }
+
+    function calcularTudo(){
+      const salario = toNumber(document.querySelector('#salario').value);
+      const inss    = toNumber(document.querySelector('#inss').value);
+      const deps    = Math.max(0, Math.trunc(toNumber(document.querySelector('#deps').value)));
+      const outras  = toNumber(document.querySelector('#outras').value);
+      let prazo   = Math.max(1, Math.trunc(toNumber(document.querySelector('#prazo').value)));
+      prazo = Math.min(480, prazo); // segurança: limita a 40 anos
+      document.querySelector('#prazo').value = String(prazo);
+
+      const base25 = Math.max(0, salario - inss - (deps * deducaoPorDependente) - outras);
+      const ir25 = irProgressivo(base25);
+
+      const baseRed26 = Math.max(0, salario - inss);
+      const baseCalc26 = Math.max(0, salario - inss - (deps * deducaoPorDependente) - outras);
+      const ir26normal = irProgressivo(baseCalc26);
+
+      let ir26 = ir26normal, reducao = 0, msgEleg='';
+      if (baseRed26 <= limiteIsencao26){ ir26 = 0; reducao = ir26normal; msgEleg='Você está dentro da faixa de isenção mensal de 2026.'; }
+      else if (baseRed26 <= limiteSuperiorReducao26){ reducao = redIntercepto + redCoefLinear*baseRed26; ir26 = Math.max(0, ir26normal - reducao); msgEleg='Faixa de redução: aplicada fórmula linear de transição.'; }
+      else { reducao=0; msgEleg='Acima da faixa de redução: vale o IR da tabela progressiva.'; }
+
+      const economia = Math.max(0, ir25 - ir26);
+      const aporte = economia;
+
+      document.querySelector('#ir25').textContent = fmtBR.format(ir25);
+      document.querySelector('#ir26').textContent = fmtBR.format(ir26);
+      document.querySelector('#economia').textContent = fmtBR.format(economia);
+      document.querySelector('#aporte').textContent = fmtBR.format(aporte);
+      document.querySelector('#base25').textContent = fmtBR.format(base25);
+      document.querySelector('#base26').textContent = fmtBR.format(baseRed26);
+      document.querySelector('#ir26normal').textContent = fmtBR.format(ir26normal);
+      document.querySelector('#red26').textContent = fmtBR.format(reducao);
+      document.querySelector('#notaEleg').textContent = msgEleg;
+
+      // === PROJEÇÃO COM TAXAS FIXAS POR PERFIL ===
+      const rCons = 0.0080; // 0,80% a.m.
+      const rMod  = 0.0116; // 1,16% a.m.
+      const rAr   = 0.0122; // 1,22% a.m.
+
+      const dados = { meses: [], aporte: [], cons: [], mod: [], arroj: [] };
+      let cons=0, mod=0, ar=0;
+      for(let m=1;m<=prazo;m++){
+        cons = (cons + aporte) * (1 + rCons);
+        mod  = (mod  + aporte) * (1 + rMod);
+        ar   = (ar   + aporte) * (1 + rAr);
+        // limita casas para evitar explosão de flutuante após longos prazos
+        dados.meses.push(m);
+        dados.aporte.push(+aporte.toFixed(6));
+        dados.cons.push(+cons.toFixed(6));
+        dados.mod.push(+mod.toFixed(6));
+        dados.arroj.push(+ar.toFixed(6));
+      }
+      preencherTabela(dados);
+      desenharGrafico(dados);
+      window.__dadosUltimos = { dados };
+    }
+
+    function preencherTabela(d){
+      const tb = document.querySelector('#tabProj tbody');
+      tb.innerHTML='';
+      const maxRows = 240; // evita tabelas enormes
+      for(let i=0;i<d.meses.length && i<maxRows;i++){
+        const tr=document.createElement('tr');
+        const cel = (t)=>{ const td=document.createElement('td'); td.textContent=t; return td; };
+        tr.appendChild(cel(d.meses[i]));
+        tr.appendChild(cel(fmtBR.format(d.aporte[i])));
+        tr.appendChild(cel(fmtBR.format(d.cons[i])));
+        tr.appendChild(cel(fmtBR.format(d.mod[i])));
+        tr.appendChild(cel(fmtBR.format(d.arroj[i])));
+        tb.appendChild(tr);
+      }
+    }
+
+    let chart;
+    function desenharGrafico(d){
+      const ctx = document.getElementById('chart');
+      const ds = (label, data, color)=>({ label, data, borderColor: color, backgroundColor: color+'33', tension:.2, fill:false });
+      const data = { labels: d.meses, datasets:[ ds('Conservador', d.cons, '#4f8cff'), ds('Moderado', d.mod, '#17c964'), ds('Arrojado', d.arroj, '#f5a524') ] };
+      const opts = { responsive:true, plugins:{ legend:{ labels:{ color:'#cfe0ff' } } }, scales:{ x:{ ticks:{ color:'#a6b0d4' }, grid:{ color:'#1e2955' } }, y:{ ticks:{ color:'#a6b0d4', callback:v=>fmtBR.format(v) }, grid:{ color:'#1e2955' } } } };
+      if(chart){ chart.data=data; chart.options=opts; chart.update(); } else { chart = new Chart(ctx, { type:'line', data, options: opts }); }
+    }
+
+    document.getElementById('btnCalcular').addEventListener('click', calcularTudo);
+    ['salario','inss','deps','outras','prazo'].forEach(id=>{
+      document.getElementById(id).addEventListener('input', ()=>{ clearTimeout(window.__t); window.__t=setTimeout(calcularTudo,200); });
+    });
+    document.getElementById('btnCSV').addEventListener('click', ()=>{
+      const u = window.__dadosUltimos; if(!u) return;
+      const { dados } = u;
+      let csv = 'Mes,Aporte,Acumulado_Conservador,Acumulado_Moderado,Acumulado_Arrojado\n';
+      for(let i=0;i<dados.meses.length;i++){
+        csv += [dados.meses[i], dados.aporte[i].toFixed(2), dados.cons[i].toFixed(2), dados.mod[i].toFixed(2), dados.arroj[i].toFixed(2)].join(',')+'\n';
+      }
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='projecao_espelho_ir.csv'; a.click();
+    });
+    document.getElementById('btnCopiarLink').addEventListener('click', async ()=>{
+      try{ await navigator.clipboard.writeText(location.href); alert('Link copiado!'); }catch(e){ alert('Não foi possível copiar: '+e); }
+    });
+
+    calcularTudo();
+  </script>
+</body>
+</html>
